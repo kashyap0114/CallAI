@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CallAI — AI Outbound</title>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --bg: #080b12; --surface: #0f1422; --surface2: #151c2e; --border: #1e2a42; --accent: #00e5ff; --accent2: #7b5cff; --success: #00f5a0; --text: #e8edf7; --muted: #6b7a99; --font-head: 'Syne', sans-serif; --font-mono: 'DM Mono', monospace; }
+    html { scroll-behavior: smooth; }
+    body { background: var(--bg); color: var(--text); font-family: var(--font-mono); min-height: 100vh; overflow-x: hidden; }
+    body::before { content: ''; position: fixed; inset: 0; background-image: linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px); background-size: 40px 40px; pointer-events: none; z-index: 0; }
+    .orb { position: fixed; border-radius: 50%; filter: blur(80px); opacity: 0.15; pointer-events: none; z-index: 0; }
+    .orb-1 { width: 500px; height: 500px; background: var(--accent2); top: -100px; right: -100px; animation: drift 12s ease-in-out infinite alternate; }
+    .orb-2 { width: 400px; height: 400px; background: var(--accent); bottom: -80px; left: -80px; animation: drift 15s ease-in-out infinite alternate-reverse; }
+    @keyframes drift { from { transform: translate(0,0); } to { transform: translate(40px, 30px); } }
+    .app { position: relative; z-index: 1; display: grid; grid-template-rows: auto 1fr; min-height: 100vh; }
+    header { display: flex; align-items: center; justify-content: space-between; padding: 1.2rem 2.5rem; border-bottom: 1px solid var(--border); background: rgba(8,11,18,0.8); backdrop-filter: blur(12px); position: sticky; top: 0; z-index: 100; }
+    .logo { font-family: var(--font-head); font-weight: 800; font-size: 1.5rem; letter-spacing: -0.04em; display: flex; align-items: center; gap: 0.5rem; cursor: pointer; transition: opacity 0.2s; }
+    .logo:hover { opacity: 0.8; }
+    .logo-dot { width: 10px; height: 10px; background: var(--accent); border-radius: 50%; box-shadow: 0 0 12px var(--accent); animation: pulse 2s ease-in-out infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.85)} }
+    .header-stats { display: flex; gap: 2rem; }
+    .stat-chip { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+    .stat-chip strong { color: var(--accent); font-size: 1rem; font-family: var(--font-head); }
+    main { display: grid; grid-template-columns: 380px 1fr; gap: 0; height: calc(100vh - 65px); }
+    .left-panel { border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow: hidden; background: rgba(15, 20, 34, 0.4); }
+    .call-box { padding: 2rem; border-bottom: 1px solid var(--border); background: linear-gradient(135deg, rgba(123,92,255,0.06), rgba(0,229,255,0.04)); }
+    .call-box h2 { font-family: var(--font-head); font-size: 1.1rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 0.3rem; }
+    .call-box p { font-size: 0.75rem; color: var(--muted); margin-bottom: 1.4rem; }
+    .input-group { position: relative; margin-bottom: 1rem; }
+    .input-group label { display: block; font-size: 0.7rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 0.5rem; }
+    .phone-input-wrap { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); transition: border-color 0.2s, box-shadow 0.2s; }
+    .phone-input-wrap:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,229,255,0.1); }
+    .country-select { background: var(--surface2); border: none; color: var(--text); font-family: var(--font-mono); font-size: 0.85rem; padding: 0.75rem 0.8rem; cursor: pointer; border-right: 1px solid var(--border); outline: none; }
+    .phone-input { flex: 1; background: transparent; border: none; color: var(--text); font-family: var(--font-mono); font-size: 0.95rem; padding: 0.75rem 1rem; outline: none; letter-spacing: 0.05em; }
+    .phone-input::placeholder { color: var(--muted); }
+    .input-group-row { display: grid; grid-template-columns: 1fr; gap: 0.8rem; margin-bottom: 1rem; }
+    .mini-input { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 0.82rem; padding: 0.65rem 0.9rem; outline: none; width: 100%; transition: border-color 0.2s; }
+    .mini-input:focus { border-color: var(--accent); }
+    .call-btn { width: 100%; padding: 0.9rem; background: linear-gradient(135deg, var(--accent2), var(--accent)); border: none; border-radius: 10px; color: #fff; font-family: var(--font-head); font-weight: 700; font-size: 0.95rem; letter-spacing: 0.04em; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 0.6rem; transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s; box-shadow: 0 4px 24px rgba(123,92,255,0.35); position: relative; overflow: hidden; }
+    .call-btn::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent); opacity: 0; transition: opacity 0.2s; }
+    .call-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 32px rgba(123,92,255,0.5); }
+    .call-btn:hover::after { opacity: 1; }
+    .call-btn:active { transform: translateY(0); }
+    .call-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .call-btn .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: none; }
+    .call-btn.loading .spinner { display: block; }
+    .call-btn.loading .btn-text { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .contacts-panel { flex: 1; overflow-y: auto; padding: 1.2rem; }
+    .contacts-panel::-webkit-scrollbar { width: 4px; }
+    .contacts-panel::-webkit-scrollbar-track { background: transparent; }
+    .contacts-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .section-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.8rem; padding: 0 0.2rem; }
+    .search-input { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-family: var(--font-mono); font-size: 0.82rem; padding: 0.6rem 1rem; outline: none; margin-bottom: 1rem; transition: border-color 0.2s; }
+    .search-input:focus { border-color: var(--accent2); }
+    .contact-card { display: flex; align-items: center; gap: 0.9rem; padding: 0.85rem 1rem; border-radius: 10px; border: 1px solid transparent; cursor: pointer; transition: background 0.15s, border-color 0.15s; margin-bottom: 0.4rem; position: relative; }
+    .contact-card:hover { background: var(--surface); }
+    .contact-card.active { background: var(--surface2); border-color: var(--accent2); }
+    .contact-card.active::before { content: ''; position: absolute; left: 0; top: 20%; bottom: 20%; width: 3px; background: var(--accent2); border-radius: 0 2px 2px 0; }
+    .avatar { width: 40px; height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-weight: 700; font-size: 0.9rem; flex-shrink: 0; background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; }
+    .contact-info { flex: 1; min-width: 0; }
+    .contact-name { font-family: var(--font-head); font-weight: 600; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .contact-phone { font-size: 0.73rem; color: var(--muted); margin-top: 0.15rem; }
+    .contact-meta { text-align: right; flex-shrink: 0; }
+    .contact-badge { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 0.6rem; text-transform: uppercase; margin-top: 0.3rem; }
+    .badge-ongoing { background: rgba(0,229,255,0.1); color: var(--accent); border: 1px solid rgba(0,229,255,0.3); }
+    .badge-completed { background: rgba(0,245,160,0.1); color: var(--success); border: 1px solid rgba(0,245,160,0.3); }
+    .right-panel { display: flex; flex-direction: column; overflow: hidden; }
+    .empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; color: var(--muted); text-align: center; padding: 3rem; }
+    .empty-icon { font-size: 3.5rem; opacity: 0.3; }
+    .empty-state h3 { font-family: var(--font-head); font-size: 1.1rem; color: var(--text); opacity: 0.5; }
+    .empty-state p { font-size: 0.8rem; max-width: 280px; line-height: 1.6; }
+    #conversationView { display: none; flex-direction: column; height: 100%; }
+    .conv-header { padding: 1.2rem 2rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 1.2rem; background: rgba(15,20,34,0.6); backdrop-filter: blur(8px); }
+    .conv-header-info { flex: 1; }
+    .conv-header-name { font-family: var(--font-head); font-weight: 700; font-size: 1.15rem; letter-spacing: -0.02em; }
+    .conv-header-phone { font-size: 0.78rem; color: var(--muted); margin-top: 0.1rem; }
+    .conv-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-bottom: 1px solid var(--border); }
+    .conv-stat { padding: 1rem 1.5rem; border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 0.2rem; }
+    .conv-stat:last-child { border-right: none; }
+    .conv-stat-label { font-size: 0.68rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+    .conv-stat-value { font-family: var(--font-head); font-weight: 700; font-size: 1.1rem; }
+    .conv-stat-value.green { color: var(--success); }
+    .conv-stat-value.blue { color: var(--accent); }
+    .messages-wrap { flex: 1; overflow-y: auto; padding: 1.5rem 2rem; }
+    .messages-wrap::-webkit-scrollbar { width: 4px; }
+    .messages-wrap::-webkit-scrollbar-track { background: transparent; }
+    .messages-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    .msg-row { display: flex; gap: 0.8rem; margin-bottom: 1.2rem; }
+    .msg-row.ai { flex-direction: row; }
+    .msg-row.user { flex-direction: row-reverse; }
+    .msg-avatar { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+    .msg-avatar.ai-av { background: linear-gradient(135deg, var(--accent2), var(--accent)); color: #fff; }
+    .msg-avatar.user-av { background: var(--surface2); border: 1px solid var(--border); color: var(--muted); }
+    .msg-bubble { max-width: 68%; padding: 0.8rem 1.1rem; border-radius: 12px; font-size: 0.85rem; line-height: 1.55; position: relative; }
+    .msg-row.ai .msg-bubble { background: var(--surface); border: 1px solid var(--border); border-top-left-radius: 4px; }
+    .msg-row.user .msg-bubble { background: linear-gradient(135deg, rgba(123,92,255,0.2), rgba(0,229,255,0.15)); border: 1px solid rgba(123,92,255,0.3); border-top-right-radius: 4px; text-align: left; }
+    .toast { position: fixed; bottom: 2rem; right: 2rem; z-index: 999; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; padding: 1rem 1.4rem; display: flex; align-items: center; gap: 0.8rem; font-size: 0.82rem; box-shadow: 0 8px 32px rgba(0,0,0,0.4); transform: translateY(100px); opacity: 0; transition: transform 0.35s cubic-bezier(.34,1.56,.64,1), opacity 0.3s; }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.success { border-color: rgba(0,245,160,0.3); }
+    .toast.error { border-color: rgba(255,77,109,0.3); }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .left-panel { border-right: none; border-bottom: 1px solid var(--border); max-height: 55vh; } .conv-stats { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 560px) { header { padding: 1rem 1.2rem; } .call-box { padding: 1.2rem; } .conv-header { padding: 1rem 1.2rem; } .messages-wrap { padding: 1rem 1.2rem; } }
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    .contact-card { animation: fadeInUp 0.25s ease both; }
+  </style>
+</head>
+<body>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<div class="app">
+  <header>
+    <div class="logo" onclick="goHome()">
+      <div class="logo-dot"></div>
+      CallAI
+    </div>
+    <div class="header-stats">
+      <div class="stat-chip">
+        <strong id="hdr-total">0</strong>
+        Contacts
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="left-panel">
+      <div class="call-box">
+        <h2>Initiate AI Call</h2>
+        <p>Enter a number to launch an AI-powered outbound session</p>
+
+        <form id="callForm">
+          <div class="input-group">
+            <label>Phone Number</label>
+            <div class="phone-input-wrap">
+              <select class="country-select" id="countryCode">
+                <option value="+91">🇮🇳 +91</option>
+                <option value="+1">🇺🇸 +1</option>
+                <option value="+44">🇬🇧 +44</option>
+              </select>
+              <input class="phone-input" type="tel" id="phoneNumber" placeholder="98765 43210" required />
+            </div>
+          </div>
+
+          <div class="input-group-row">
+            <div>
+              <label style="font-size:0.68rem;color:var(--muted);letter-spacing:0.1em;text-transform:uppercase;display:block;margin-bottom:0.4rem;">Friendly Name (Optional)</label>
+              <input class="mini-input" type="text" id="contactName" placeholder="e.g. Sairam"/>
+            </div>
+          </div>
+
+          <button type="submit" class="call-btn" id="callBtn">
+            <span class="btn-text">📞 &nbsp;Start AI Call</span>
+            <div class="spinner"></div>
+          </button>
+        </form>
+      </div>
+
+      <div class="contacts-panel">
+        <div class="section-label">Conversation History</div>
+        <input class="search-input" type="text" id="searchInput" placeholder="🔍 Search by name or number..."/>
+        <div id="contactsList">
+          <div style="text-align:center;color:var(--muted);font-size:0.8rem;padding:2rem 1rem;">
+            Loading contacts...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="right-panel">
+      
+      <div class="empty-state" id="emptyState">
+        <div class="empty-icon">📡</div>
+        <h3>No Conversation Selected</h3>
+        <p>Initiate an AI call on the left or select a past conversation to review its transcript.</p>
+      </div>
+
+      <div id="conversationView">
+        <div class="conv-header">
+          <div class="avatar" id="headerAvatar">?</div>
+          <div class="conv-header-info">
+            <div class="conv-header-name" id="headerName">Name</div>
+            <div class="conv-header-phone" id="headerPhone">Phone</div>
+          </div>
+        </div>
+
+        <div class="conv-stats">
+          <div class="conv-stat">
+            <div class="conv-stat-label">Status</div>
+            <div class="conv-stat-value green" id="statStatus">Completed</div>
+          </div>
+          <div class="conv-stat">
+            <div class="conv-stat-label">Messages</div>
+            <div class="conv-stat-value blue" id="statMessages">0</div>
+          </div>
+          <div class="conv-stat">
+            <div class="conv-stat-label">Last Interaction</div>
+            <div class="conv-stat-value" style="font-size:0.85rem;">Recent</div>
+          </div>
+        </div>
+
+        <div class="messages-wrap" id="messagesWrap"></div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toastIcon"></span>
+  <span id="toastMsg"></span>
+</div>
+
+<script>
+  let currentLogs = {};
+  let selectedPhone = null;
+  let friendlyNames = JSON.parse(localStorage.getItem('friendlyNames')) || {};
+
+  const callForm = document.getElementById('callForm');
+  const countryCode = document.getElementById('countryCode');
+  const phoneNumber = document.getElementById('phoneNumber');
+  const contactName = document.getElementById('contactName');
+  const callBtn = document.getElementById('callBtn');
+  const contactsList = document.getElementById('contactsList');
+  const searchInput = document.getElementById('searchInput');
+  const emptyState = document.getElementById('emptyState');
+  const conversationView = document.getElementById('conversationView');
+  const messagesWrap = document.getElementById('messagesWrap');
+  const hdrTotal = document.getElementById('hdrTotal');
+
+  document.addEventListener('DOMContentLoaded', () => {
+    fetchLogs();
+    setInterval(fetchLogs, 5000); 
+  });
+
+  function goHome() {
+    selectedPhone = null;
+    emptyState.style.display = 'flex';
+    conversationView.style.display = 'none';
+    renderContacts(); 
+  }
+
+  callForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const number = phoneNumber.value.trim().replace(/\s+/g, '');
+    const name = contactName.value.trim();
+    const fullNumber = `${countryCode.value}${number}`;
+
+    if (name) {
+      friendlyNames[fullNumber] = name;
+      localStorage.setItem('friendlyNames', JSON.stringify(friendlyNames));
+    }
+
+    callBtn.classList.add('loading');
+    callBtn.disabled = true;
+
+    try {
+      const response = await fetch('/call/make_call', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone_number: fullNumber })
+      });
+      const data = await response.json();
+      
+      if (!response.ok) throw new Error(data.error || 'Failed to call');
+      
+      showToast('success', '✅', `Calling ${fullNumber}...`);
+      phoneNumber.value = '';
+      contactName.value = '';
+      fetchLogs(); 
+
+    } catch (err) {
+      showToast('error', '❌', err.message);
+    } finally {
+      callBtn.classList.remove('loading');
+      callBtn.disabled = false;
+    }
+  });
+
+  async function fetchLogs() {
+    try {
+      const res = await fetch('/api/logs');
+      if (!res.ok) throw new Error();
+      currentLogs = await res.json();
+      
+      document.getElementById('hdr-total').textContent = Object.keys(currentLogs).length;
+      renderContacts();
+      
+      if (selectedPhone) {
+        renderChat(selectedPhone);
+      }
+    } catch (e) {
+      console.warn("Could not fetch logs. Is Flask running?");
+    }
+  }
+
+  function renderContacts() {
+    const term = searchInput.value.toLowerCase().replace(/\s+/g, '');
+    const phones = Object.keys(currentLogs);
+
+    if (phones.length === 0) {
+      contactsList.innerHTML = `<div style="text-align:center;color:var(--muted);font-size:0.8rem;padding:2rem 1rem;">No calls made yet.</div>`;
+      return;
+    }
+
+    let html = '';
+    phones.forEach(phone => {
+      const history = currentLogs[phone];
+      const name = friendlyNames[phone] || phone;
+      const status = history.length > 2 ? 'Completed' : 'Ongoing';
+      const badgeClass = status === 'Completed' ? 'badge-completed' : 'badge-ongoing';
+      const isActive = selectedPhone === phone ? 'active' : '';
+
+      if (term && !phone.includes(term) && !name.toLowerCase().includes(term)) return;
+
+      html += `
+        <div class="contact-card ${isActive}" onclick="selectContact('${phone}')">
+          <div class="avatar">${name.charAt(0).toUpperCase()}</div>
+          <div class="contact-info">
+            <div class="contact-name">${name}</div>
+            <div class="contact-phone">${phone}</div>
+          </div>
+          <div class="contact-meta">
+            <div class="contact-badge ${badgeClass}">${status}</div>
+          </div>
+        </div>
+      `;
+    });
+
+    contactsList.innerHTML = html || `<div style="text-align:center;color:var(--muted);font-size:0.8rem;padding:2rem 1rem;">No results found.</div>`;
+  }
+
+  function selectContact(phone) {
+    selectedPhone = phone;
+    renderContacts(); 
+    emptyState.style.display = 'none';
+    conversationView.style.display = 'flex';
+    renderChat(phone);
+  }
+
+  function renderChat(phone) {
+    const history = currentLogs[phone] || [];
+    const name = friendlyNames[phone] || phone;
+    const status = history.length > 2 ? 'Completed' : 'Ongoing';
+
+    document.getElementById('headerAvatar').textContent = name.charAt(0).toUpperCase();
+    document.getElementById('headerName').textContent = name;
+    document.getElementById('headerPhone').textContent = phone;
+    document.getElementById('statStatus').textContent = status;
+    document.getElementById('statMessages').textContent = history.length;
+
+    if (history.length === 0) {
+      messagesWrap.innerHTML = `<div style="text-align:center; color:var(--muted); margin-top:2rem; font-size:0.85rem;">Connecting to AI...</div>`;
+      return;
+    }
+
+    let html = '';
+    history.forEach(msg => {
+      const isAI = msg.role === 'AI';
+      const rowClass = isAI ? 'ai' : 'user';
+      const avatarClass = isAI ? 'ai-av' : 'user-av';
+      const icon = isAI ? '🤖' : '👤';
+
+      html += `
+        <div class="msg-row ${rowClass}">
+          <div class="msg-avatar ${avatarClass}">${icon}</div>
+          <div><div class="msg-bubble">${msg.text}</div></div>
+        </div>
+      `;
+    });
+
+    const isScrolledToBottom = messagesWrap.scrollHeight - messagesWrap.clientHeight <= messagesWrap.scrollTop + 50;
+    messagesWrap.innerHTML = html;
+    if (isScrolledToBottom || history.length <= 2) {
+      messagesWrap.scrollTop = messagesWrap.scrollHeight;
+    }
+  }
+
+  searchInput.addEventListener('input', renderContacts);
+
+  function showToast(type, icon, msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastIcon').textContent = icon;
+    document.getElementById('toastMsg').textContent = msg;
+    toast.className = `toast ${type} show`;
+    setTimeout(() => toast.classList.remove('show'), 3200);
+  }
+</script>
+</body>
+</html>
